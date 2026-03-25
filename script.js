@@ -69,7 +69,8 @@ document.addEventListener('DOMContentLoaded', function () {
     function checkReveal() {
         var trigger = window.innerHeight * 0.88;
         revealElements.forEach(function (el) {
-            if (el.getBoundingClientRect().top < trigger) {
+            // S'assurer que l'élément est dans la fenêtre visible (pas juste au-dessus)
+            if (el.getBoundingClientRect().top < trigger && el.getBoundingClientRect().bottom > 0) {
                 el.classList.add('visible');
             }
         });
@@ -130,6 +131,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }
 
+        // Récupérer les dots après leur création
         var dots = document.querySelectorAll('.testimonial-dot');
 
         function goToTestimonial(index) {
@@ -166,38 +168,53 @@ document.addEventListener('DOMContentLoaded', function () {
        COUNTER ANIMATION (stats)
        ======================================== */
     var statNumbers = document.querySelectorAll('.stat-number');
-    var statsAnimated = false;
+    var statsAnimated = false; // Flag pour éviter les animations multiples
 
     function animateCounters() {
-        if (statsAnimated) return;
+        if (statsAnimated) return; // Si déjà animé, on ne fait rien
 
         var statsSection = document.querySelector('.results-stats');
         if (!statsSection) return;
 
         var rect = statsSection.getBoundingClientRect();
-        if (rect.top < window.innerHeight * 0.8) {
-            statsAnimated = true;
+        // Vérifier si la section est dans le viewport (pas juste au-dessus)
+        if (rect.top < window.innerHeight * 0.8 && rect.bottom > 0) {
+            statsAnimated = true; // Marquer comme animé
 
             statNumbers.forEach(function (counter) {
-                var target = parseInt(counter.getAttribute('data-count')) || 0;
+                var target = parseInt(counter.getAttribute('data-count'));
+                // Gérer le cas où data-count est manquant ou non numérique
+                if (isNaN(target)) target = 0;
+
                 var suffix = counter.getAttribute('data-suffix') || '';
                 var current = 0;
+
+                // Assurer que le pas est d'au moins 1 pour les cibles non nulles
                 var step = Math.ceil(target / 50);
+                if (step === 0 && target > 0) {
+                    step = 1;
+                }
+
+                // Initialiser l'affichage du compteur à 0 (visuellement)
+                counter.textContent = current + suffix;
 
                 var interval = setInterval(function () {
                     current += step;
                     if (current >= target) {
-                        counter.textContent = target + suffix;
+                        counter.textContent = target + suffix; // Afficher la valeur finale
                         clearInterval(interval);
                     } else {
-                        counter.textContent = current + suffix;
+                        counter.textContent = current + suffix; // Continuer l'incrémentation
                     }
                 }, 40);
             });
         }
     }
 
+    // Déclencher l'animation des compteurs au scroll et au chargement
     window.addEventListener('scroll', animateCounters, { passive: true });
-    setTimeout(animateCounters, 1000);
+    // Déclencher aussi un peu après le chargement pour les éléments déjà visibles à l'écran
+    setTimeout(animateCounters, 100);
+    setTimeout(animateCounters, 1000); // Un délai supplémentaire pour s'assurer que tout est rendu
 
 });
